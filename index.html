@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIRECalc CZ – klikací prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0f1720,#e9edf0);--mut:light-dark(#4a5560,#a9b3bc);--app:#fff;--line:#d8dee4;--nav:#1d2733;--blue:#2563eb;--blue2:#e8f0fe;--ok:#0f7a45;--okbg:#e7f6ee;--bad:#c62828;--badbg:#fdecec;--txt:#16202b;--sub:#5b6773}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:auto;padding:24px 16px 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,42px)}
+.top p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.mode{display:flex;background:light-dark(#fff,#242a30);border-radius:10px;padding:4px;gap:4px}
+.mode button{border:0;background:none;padding:10px 18px;border-radius:7px;min-height:44px;font-weight:600}
+.mode button[aria-pressed=true]{background:var(--nav);color:#fff}
+</style>
+<header class="top">
+  <div>
+    <h1>FIRECalc CZ – klikací prototyp</h1>
+    <p>Redesign kalkulačky FIRECalc propojený z drátěných modelů 1–4 (desktop) a M1–M6 (mobil). Klikejte na záložky, měňte vstupy a sledujte, jak se plán přepočítá.</p>
+  </div>
+  <div class="mode" role="group" aria-label="Zobrazení">
+    <button id="mDesk" aria-pressed="true">Desktop</button>
+    <button id="mMob" aria-pressed="false">Mobil</button>
+  </div>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:auto;padding:0 16px 32px}
+.app{background:var(--app);color:var(--txt);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.bar{display:flex;align-items:center;gap:8px;background:var(--nav);color:#fff;padding:10px 16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-family:"Inter Tight";font-size:18px;margin-right:12px}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#16a34a;font-style:normal}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.tabs a{color:#cfd8e2;text-decoration:none;padding:10px 14px;border-radius:7px;font-size:15px;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--blue);color:#fff}
+.tabs a:hover{background:#2c3a49}
+.reset{border:1px solid #4b5a6b;background:none;color:#fff;border-radius:7px;padding:9px 14px;min-height:44px}
+.lang{color:#9fb0c2;font-size:14px;margin-left:6px}
+.scr{display:none;padding:18px;gap:16px}
+.scr.on{display:grid}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+.card h3{font-size:17px;margin-bottom:10px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var(--txt)}
+.in{width:100%;border:1px solid #b9c3cd;border-radius:8px;padding:10px 12px;min-height:44px;background:#fff;color:var(--txt)}
+.in.err{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:28px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{border:1px solid #b9c3cd;background:#fff;border-radius:8px;min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
+.q{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #9aa7b4;background:#fff;font-size:12px;font-weight:700;color:var(--sub);margin-left:4px;padding:0;vertical-align:1px}
+.note{font-size:13px;color:var(--sub)}
+.pill{border-radius:8px;padding:10px 12px;font-weight:600;font-size:15px;margin-top:12px}
+.good{background:var(--okbg);color:var(--ok);border:1px solid #9fd8b8}
+.warn{background:#fff6e0;color:#8a5a00;border:1px solid #f1d38a}
+.bad{background:var(--badbg);color:var(--bad);border:1px solid #f3b1b1}
+.btn{border:1px solid #b9c3cd;background:#f4f6f8;border-radius:8px;min-height:44px;padding:8px 14px;font-weight:600;width:100%;color:var(--txt)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn+.btn{margin-top:8px}
+.fix{font-size:13px;color:var(--sub);background:#f3f6f9;border-top:1px solid var(--line);padding:10px 18px}
+</style>
+<main class="stage" id="desk">
+<div class="app">
+  <nav class="bar" aria-label="Hlavní navigace">
+    <span class="logo"><i>F</i>FIRECalc CZ</span>
+    <div class="tabs">
+      <a href="#simulace" data-s="simulace">Simulace</a>
+      <a href="#alokace" data-s="alokace">Alokace a příjmy</a>
+      <a href="#optimalizace" data-s="optimalizace">Optimalizace / A/B</a>
+      <a href="#cykly" data-s="cykly">Cykly a nápověda</a>
+    </div>
+    <button class="reset" data-reset>↺ Obnovit výchozí</button>
+    <span class="lang">CZ | EN</span>
+  </nav>
+
+<style>
+#s-simulace{grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,260px)}
+@media(max-width:1000px){#s-simulace{grid-template-columns:minmax(0,1fr)}}
+.hero{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-radius:10px;padding:16px 18px}
+.hero b{font-family:"Inter Tight";font-size:clamp(30px,4vw,44px);line-height:1}
+.hero span{font-size:15px}
+.live{font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:6px;padding:4px 8px}
+.chart{height:280px;width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:0}
+.sum{list-style:none;padding:0;margin:0;font-size:15px}
+.sum li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef1f4}
+.sum li b{font-weight:600}
+</style>
+  <section class="scr" id="s-simulace" aria-label="Simulace">
+    <div class="card">
+      <h3>1. Základní vstupy</h3>
+      <label>Šablona portfolia</label>
+      <div class="seg" data-presets></div>
+      <label for="d-spend">Roční výdaje (Kč) <button class="q" data-help="vydaje" aria-label="Nápověda: roční výdaje">?</button></label>
+      <input class="in" id="d-spend" data-f="spend" inputmode="numeric">
+      <input type="range" min="100000" max="1500000" step="10000" data-r="spend" aria-label="Roční výdaje posuvník">
+      <label for="d-port">Počáteční portfolio (Kč) <button class="q" data-help="portfolio" aria-label="Nápověda: portfolio">?</button></label>
+      <input class="in" id="d-port" data-f="port" inputmode="numeric">
+      <input type="range" min="1000000" max="50000000" step="250000" data-r="port" aria-label="Portfolio posuvník">
+      <div data-err></div>
+      <label for="d-years">Délka čerpání (roky)</label>
+      <input class="in" id="d-years" data-f="years" inputmode="numeric">
+      <label for="d-model">Strategie čerpání</label>
+      <select class="in" id="d-model" data-f="model">
+        <option value="cpi">Fixní částka + inflace CPI</option>
+        <option value="pct">Procento ze zbývajícího portfolia</option>
+        <option value="bern">Bernickeho model (klesající výdaje ve stáří)</option>
+      </select>
+      <div class="pill" data-swr></div>
+    </div>
+    <div class="card">
+      <div class="hero" data-hero><div><b data-succ></b> <span data-verdict></span><div style="font-size:14px;margin-top:4px" data-cycles></div></div><span class="live">● Živý výpočet</span></div>
+      <h3 style="margin-top:16px">Vývoj hodnoty portfolia napříč cykly</h3>
+      <svg class="chart" data-chart role="img" aria-label="Vějířový graf vývoje portfolia"></svg>
+      <div class="legend"><span><i style="background:#bfeed3"></i>Rozsah úspěšných cyklů (10.–90. percentil)</span><span><i style="background:#0f7a45;height:3px"></i>Medián</span><span><i style="background:#d32f2f;height:3px"></i>Krizový cyklus 1929/1973</span></div>
+      <p class="note" style="margin:10px 0 0">Prototyp: čísla jsou ilustrační aproximace, ne skutečná historická simulace.</p>
+    </div>
+    <div class="card">
+      <h3>Souhrn vstupů</h3>
+      <ul class="sum" data-sum></ul>
+      <h3 style="margin-top:18px">Akce a export</h3>
+      <a class="btn pri" href="#optimalizace" style="display:grid;place-items:center;text-decoration:none">+ Porovnat A/B</a>
+      <button class="btn" data-share>Uložit / Sdílet odkaz</button>
+      <button class="btn" data-csv>Exportovat CSV</button>
+    </div>
+  </section>
+
+<style>
+#s-alokace{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){#s-alokace{grid-template-columns:minmax(0,1fr)}}
+.stack3{display:flex;height:40px;border-radius:8px;overflow:hidden;font-size:14px;font-weight:600;color:#fff}
+.stack3 div{display:grid;place-items:center;transition:width .2s}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center}
+.row .in{text-align:right}
+.item{display:flex;gap:10px;justify-content:space-between;align-items:start;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.item.plus{background:var(--okbg);border:1px solid #9fd8b8}
+.item.minus{background:var(--badbg);border:1px solid #f3b1b1}
+.item b{display:block}
+.x{border:0;background:none;font-size:20px;min-width:44px;min-height:44px;color:var(--sub)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.form{border:2px solid var(--blue);border-radius:10px;padding:12px;margin-top:10px}
+.form[hidden]{display:none}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}
+.chk input{width:20px;height:20px}
+</style>
+  <section class="scr" id="s-alokace" aria-label="Alokace a příjmy">
+    <div class="card">
+      <h3>Alokace aktiv a poplatky fondu</h3>
+      <div class="stack3" data-stack></div>
+      <div data-alloc></div>
+      <div class="pill good">✓ Součet alokace je vždy 100 % – zbytek se dopočítá automaticky do hotovosti.</div>
+      <label for="d-ter">Roční poplatek fondu TER (%) <button class="q" data-help="ter" aria-label="Nápověda: TER">?</button></label>
+      <input class="in" id="d-ter" data-f="ter" inputmode="decimal" style="max-width:140px">
+      <p class="note" data-terimpact></p>
+    </div>
+    <div class="card">
+      <h3>Vedlejší příjmy a mimořádné výdaje</h3>
+      <div data-items></div>
+      <div class="two"><button class="btn" data-add="plus">+ Přidat příjem</button><button class="btn" data-add="minus" style="margin:0">+ Mimořádný výdaj</button></div>
+      <form class="form" data-form hidden>
+        <h3 data-ftitle>Nový příjem</h3>
+        <label for="f-name">Název</label><input class="in" id="f-name" required>
+        <div class="two"><div><label for="f-amt">Částka (Kč)</label><input class="in" id="f-amt" inputmode="numeric" required></div>
+        <div><label for="f-year">Od roku</label><input class="in" id="f-year" inputmode="numeric" required></div></div>
+        <label class="chk"><input type="checkbox" id="f-cpi" checked> Indexovat inflací</label>
+        <div class="two" style="margin-top:10px"><button type="button" class="btn" data-cancel>Zrušit</button><button class="btn pri" style="margin:0">Uložit</button></div>
+      </form>
+      <p class="note">Zkuste do pole Počáteční portfolio na záložce Simulace napsat zápornou hodnotu – chyba se ukáže přímo u pole (H5, H9).</p>
+    </div>
+  </section>
+
+<style>
+#s-optimalizace{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+@media(max-width:900px){#s-optimalizace{grid-template-columns:minmax(0,1fr)}}
+.res{border:2px solid #3fae74;background:var(--okbg);border-radius:10px;padding:16px;margin-top:14px}
+.res b{display:block;font-family:"Inter Tight";font-size:clamp(28px,4vw,40px);color:var(--ok);margin:6px 0}
+.ab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc{border:2px solid;border-radius:10px;padding:12px;font-size:15px}
+.sc.a{border-color:#3b82f6;background:#eff5ff}.sc.b{border-color:#f97316;background:#fff4ec}
+.sc h4{margin:0 0 8px;font-size:14px}
+.sc .big{font-family:"Inter Tight";font-size:28px;font-weight:700}
+.hb{height:22px;border-radius:5px;margin:4px 0 10px;transition:width .2s}
+</style>
+  <section class="scr" id="s-optimalizace" aria-label="Optimalizace a A/B">
+    <div class="card">
+      <h3>Optimalizace výdajů – zpětný výpočet</h3>
+      <p class="note" style="margin:0">Zadejte cílovou úspěšnost a systém spočítá maximální bezpečný roční výběr.</p>
+      <label for="o-tgt">Cílová úspěšnost: <span data-tgtv></span></label>
+      <input type="range" id="o-tgt" min="75" max="100" step="1" data-f="target">
+      <label>Počáteční portfolio a délka</label>
+      <p style="margin:0" data-optin></p>
+      <div class="res"><span class="note">Výsledek optimalizace</span><b data-optres></b><span data-optsub style="font-size:14px"></span></div>
+      <button class="btn pri" style="margin-top:12px" data-apply>Použít tuto částku v simulaci</button>
+    </div>
+    <div class="card">
+      <h3>A/B porovnání dvou scénářů</h3>
+      <div class="ab">
+        <div class="sc a"><h4 style="color:#1d4ed8">Scénář A</h4>
+          <label for="a-w">Výběr (%)</label><input class="in" id="a-w" data-ab="aw" inputmode="decimal">
+          <label for="a-t">Poplatek TER (%)</label><input class="in" id="a-t" data-ab="at" inputmode="decimal">
+          <div class="big" data-abs="a"></div><div class="note" data-abm="a"></div></div>
+        <div class="sc b"><h4 style="color:#c2410c">Scénář B</h4>
+          <label for="b-w">Výběr (%)</label><input class="in" id="b-w" data-ab="bw" inputmode="decimal">
+          <label for="b-t">Poplatek TER (%)</label><input class="in" id="b-t" data-ab="bt" inputmode="decimal">
+          <div class="big" data-abs="b"></div><div class="note" data-abm="b"></div></div>
+      </div>
+      <h3 style="margin-top:16px">Srovnání dopadu</h3>
+      <div data-abbars></div>
+      <p style="margin:6px 0 0;font-weight:600" data-abdiff></p>
+    </div>
+  </section>
+
+<style>
+#s-cykly{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:900px){#s-cykly{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tools button,.tools select{border:1px solid #b9c3cd;background:#fff;border-radius:8px;min-height:44px;padding:6px 12px;font-weight:600;color:var(--txt)}
+.tools [aria-pressed=true]{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{background:var(--nav);color:#fff;text-align:left;padding:10px;font-weight:600}
+.tbl td{padding:10px;border-bottom:1px solid #e5e9ee}
+.tbl tr.f td{background:#fff5f5}
+.tbl .st{font-weight:600}
+.help{background:#fffaeb;border:1px solid #f1d38a}
+.help h3{color:#8a5a00}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;padding:8px 0 8px 40px;position:relative;font-size:15px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+</style>
+  <section class="scr" id="s-cykly" aria-label="Cykly a nápověda">
+    <div class="card">
+      <h3>Detailní tabulka historických cyklů</h3>
+      <div class="tools">
+        <button data-flt="all" aria-pressed="false">Všechny cykly (126)</button>
+        <button data-flt="fail" aria-pressed="true">Pouze neúspěšné (<span data-nf></span>)</button>
+        <select data-sort aria-label="Řazení"><option value="worst">Řadit: nejhorší</option><option value="year">Řadit: rok startu</option></select>
+        <button data-csv>Exportovat CSV</button>
+      </div>
+      <div class="scroll"><table class="tbl stack"><thead><tr><th>Rok startu</th><th>Historická událost</th><th>Konečný zůstatek</th><th>Stav cyklu</th></tr></thead><tbody data-rows></tbody></table></div>
+    </div>
+    <div>
+      <div class="card help"><h3>[?] Co je SWR?</h3><p style="margin:0;font-size:15px">Bezpečná míra výběru (SWR) říká, kolik procent z portfolia můžete ročně vybrat, aby úspory vydržely celý důchod. Příklad: z 15 mil. Kč při 3,5 % SWR čerpáte 525 000 Kč ročně (+ inflace).</p></div>
+      <div class="card" style="margin-top:16px"><h3>3krokový úvodní průvodce</h3>
+        <ol class="steps"><li>Zadejte úspory a roční výdaje.</li><li>Vyberte šablonu (např. 80/20) a případný státní důchod.</li><li>Zkontrolujte procento úspěšnosti a krizové roky v tabulce.</li></ol>
+        <button class="btn pri" data-tour>Spustit průvodce znovu</button></div>
+    </div>
+  </section>
+  <div class="fix" data-fix></div>
+</div>
+</main>
+
+<style>
+#mob{display:none;justify-content:center;padding:0 16px 32px}
+.phone{width:380px;max-width:100%;background:#1e2733;border-radius:44px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.screen{background:#fff;color:var(--txt);border-radius:32px;overflow:hidden;height:760px;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;font-size:13px;font-weight:600;padding:10px 22px 4px}
+.mh{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid var(--line);font-weight:700;font-family:"Inter Tight";font-size:18px}
+.mh .r{margin-left:auto;display:flex;gap:4px}
+.mh .r button{border:0;background:none;color:var(--blue);font-weight:700;min-width:44px;min-height:44px}
+.mbody{flex:1;overflow-y:auto;padding:14px 16px}
+.mbody .card{padding:12px;margin-bottom:12px}
+.mbody .chart{height:190px}
+.bn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.bn a{display:grid;place-items:center;gap:2px;padding:8px 0 14px;font-size:12px;color:var(--sub);text-decoration:none;min-height:56px;border-top:3px solid transparent}
+.bn a[aria-current=page]{color:var(--blue);border-top-color:var(--blue);font-weight:600}
+.bn svg{width:22px;height:22px}
+.mtab{display:grid;grid-template-columns:1fr 1fr;border:1px solid #b9c3cd;border-radius:8px;overflow:hidden;margin-bottom:12px}
+.mtab button{border:0;background:#fff;min-height:44px;font-weight:600}
+.mtab button[aria-pressed=true]{background:var(--blue2);color:var(--blue)}
+.list li{padding:10px 0;border-bottom:1px solid #eef1f4;font-size:15px}
+.list{list-style:none;margin:0;padding:0}
+.list small{display:block;color:var(--bad)}
+.sheet{position:absolute;left:14px;right:14px;bottom:14px;background:#fff;border-radius:0 0 32px 32px;border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.15);padding:16px 18px 22px;display:none;z-index:2}
+.sheet.on{display:block}
+.sheet .grip{width:44px;height:5px;border-radius:3px;background:#c5ccd3;margin:0 auto 10px}
+</style>
+<section id="mob" aria-label="Mobilní verze">
+  <div class="phone" style="position:relative">
+    <div class="screen">
+      <div class="sb"><span>9:41</span><span>4G 100 %</span></div>
+      <div class="mh">☰ FIRECalc CZ<div class="r"><button aria-label="Jazyk">CZ</button><button data-reset aria-label="Obnovit výchozí">↺</button></div></div>
+      <div class="mbody" data-mbody></div>
+      <nav class="bn" aria-label="Mobilní navigace" data-bn></nav>
+    </div>
+    <div class="sheet" data-sheet><div class="grip"></div><h3 data-sht></h3><p style="font-size:15px" data-shp></p><button class="btn pri" data-shx>Rozumím</button></div>
+  </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,15,20,.55);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.dlg{background:#fff;color:var(--txt);border-radius:14px;max-width:440px;width:100%;padding:22px}
+.dlg h2{font-size:24px;margin-bottom:8px}
+.dots{display:flex;gap:6px;margin:14px 0}
+.dots i{width:28px;height:5px;border-radius:3px;background:#d5dbe0}
+.dots i.on{background:var(--blue)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;display:none;z-index:10;max-width:90vw}
+.toast.on{display:block}
+.foot{max-width:1240px;margin:auto;padding:0 16px 32px;color:var(--mut);font-size:14px}
+</style>
+<div class="ov" data-ov role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+  <div class="dlg"><h2 id="dlg-t" data-dt></h2><p data-dp style="margin:0"></p><div class="dots" data-dd></div>
+  <div class="two"><button class="btn" data-dskip>Přeskočit</button><button class="btn pri" style="margin:0" data-dnext>Další</button></div></div>
+</div>
+<div class="toast" data-toast role="status"></div>
+<p class="foot">Semestrální práce z předmětu Interakce člověk–počítač (EIE61E), ČZU PEF, ZS 2026/2027 · Dmytro Ozerov · Analyzovaná aplikace: <a href="https://www.firecalc.com/" style="color:inherit">www.firecalc.com</a>. Prototyp neprovádí skutečný historický výpočet.</p>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const D={spend:500000,port:15000000,years:30,model:'cpi',stocks:80,bonds:20,ter:.25,target:95,preset:'80/20',
+ items:[{t:'plus',n:'Státní důchod',a:240000,y:2035,c:1},{t:'minus',n:'Rekonstrukce střechy na chalupě',a:400000,y:2029,c:0}],
+ ab:{aw:3.5,at:.2,bw:4,bt:1.2}};
+let S=JSON.parse(JSON.stringify(D)),flt='fail',srt='worst',view='simulace',msub='alok',mstep=1,ftype='plus';
+const fmt=n=>Math.round(n).toLocaleString('cs-CZ')+' Kč',mil=n=>(n/1e6).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' mil. Kč';
+const num=v=>parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
+const valid=()=>S.port>0&&S.spend>0&&S.years>=5&&S.years<=60;
+const bonds=()=>S.bonds,cash=()=>Math.max(0,100-S.stocks-S.bonds);
+const income=()=>S.items.filter(i=>i.t=='plus').reduce((a,i)=>a+i.a,0)*.6;
+const extra=()=>S.items.filter(i=>i.t=='minus').reduce((a,i)=>a+i.a,0);
+function succAt(w,ter=S.ter,st=S.stocks){ // ilustrační aproximace
+ const k=[[2.5,100],[3,100],[3.5,98],[4,95],[4.5,87],[5,76],[5.5,65],[6,54],[7,37],[8,24],[10,9],[14,1]];
+ let s=0;if(w<=k[0][0])s=100;else for(let i=1;i<k.length;i++)if(w<=k[i][0]){const[a,x]=k[i-1],[b,y]=k[i];s=x+(y-x)*(w-a)/(b-a);break}
+ s-=ter*6;s-=Math.abs(st-75)*.18;if(S.years>30)s-=(S.years-30)*.9;if(S.years<30)s+=(30-S.years)*.6;
+ if(S.model=='pct')s+=4;if(S.model=='bern')s+=3;return Math.max(0,Math.min(100,s))}
+const effW=()=>Math.max(0,(S.spend-income()+extra()/S.years))/S.port*100;
+const succ=()=>valid()?Math.round(succAt(effW())):0;
+const fails=()=>Math.round(126*(100-succ())/100);
+const CR=[[1929,'Velká hospodářská krize'],[1966,'Stagflace v USA'],[1968,'Ropné šoky a inflace'],[1973,'Ropná krize 1973'],[1937,'Recese před 2. sv. válkou'],[1965,'Konec poválečného růstu'],[1969,'Medvědí trh 1969–70'],[1972,'Nifty Fifty krach'],[1906,'Panika 1907'],[1912,'1. světová válka'],[1999,'Splasknutí dot-com bubliny'],[2000,'Dot-com a 11. září'],[1916,'Válečná inflace'],[1930,'Dno krize'],[1928,'Před krachem 1929']];
+function cycles(){const nf=fails(),out=[];for(let y=1871;y<=1996;y++){const i=CR.findIndex(c=>c[0]==y);const f=i>-1&&i<nf;
+ const bal=f?0:Math.max(0,S.port*(1+((y*37)%23-6)/10)*(succ()/100)+(y%7)*3e5);
+ out.push({y,ev:i>-1?CR[i][1]:'—',bal,f,yr:f?Math.min(S.years-1,18+i):null,rank:i>-1?i:99})}
+ return out}
+function path(g,t){const W=S.spend-income();return g==0?S.port-W*t:S.port*(1+g)**t-W*((1+g)**t-1)/g}
+function drawChart(svg){const w=svg.clientWidth||600,h=svg.clientHeight||260,P={l:46,r:10,t:10,b:26};
+ const g=.015+.035*S.stocks/100-S.ter/100,yrs=[0,5,10,15,20,25,30].filter(x=>x<=S.years);
+ const pts=yrs.map(t=>({t,lo:Math.max(0,path(g-.03,t)),hi:Math.max(0,path(g+.025,t)),md:Math.max(0,path(g,t)),cr:Math.max(0,path(g-.05,t))}));
+ const mx=Math.max(...pts.map(p=>p.hi),1)*1.08,X=i=>P.l+(w-P.l-P.r)*(i+.5)/pts.length,Y=v=>h-P.b-(h-P.t-P.b)*v/mx,bw=Math.min(46,(w-P.l)/pts.length*.55);
+ let s='';for(let k=0;k<=4;k++){const v=mx*k/4,y=Y(v);s+=`<line x1="${P.l}" x2="${w-P.r}" y1="${y}" y2="${y}" stroke="#eef1f4"/><text x="${P.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#5b6773">${v>=1e6?Math.round(v/1e6)+'M':'0'}</text>`}
+ pts.forEach((p,i)=>{const x=X(i);s+=`<rect x="${x-bw/2}" y="${Y(p.hi)}" width="${bw}" height="${Math.max(2,Y(p.lo)-Y(p.hi))}" fill="#bfeed3" rx="3"><title>Rok ${p.t}: ${mil(p.lo)} – ${mil(p.hi)}</title></rect><rect x="${x-bw/2}" y="${Y(p.md)-2}" width="${bw}" height="4" fill="#0f7a45"/><rect x="${x-bw/2}" y="${Y(p.cr)-2}" width="${bw}" height="4" fill="#d32f2f"/><text x="${x}" y="${h-8}" text-anchor="middle" font-size="11" fill="#5b6773">${p.t} let</text>`});
+ if(!valid())s+=`<text x="${w/2}" y="${h/2}" text-anchor="middle" font-size="15" fill="#c62828">Výpočet čeká na opravu vstupů</text>`;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=s}
+function verdict(){const s=succ();return !valid()?['bad','Neplatné vstupy']:s>=90?['good','Bezpečný plán']:s>=75?['warn','Rizikový plán']:['bad','Nebezpečný plán']}
+const FIX={simulace:'Řeší: UC 1, 2, 6 • H1 (živý přepočet), H3 (Obnovit výchozí), H4 (logické rozvržení), H6 (stálý souhrn), H7 (šablony), H8 (čistý design) – Wireframe 1',
+ alokace:'Řeší: UC 3, 4, 5 • H5 (auto-dopočet 100 %), H9 (chyba přímo u pole) – Wireframe 2',
+ optimalizace:'Řeší: UC 7 a chybějící UC A/B porovnání (Persona A a B) – Wireframe 3',
+ cykly:'Řeší: UC 8, UC 9 • H2 (česká lokalizace), H10 (nápověda a průvodce) – Wireframe 4'};
+const HELP={vydaje:['Roční výdaje','Kolik chcete v důchodu ročně utratit v dnešních korunách. Kalkulačka je každý rok navýší o inflaci.'],
+ portfolio:['Počáteční portfolio','Celková hodnota investic na začátku důchodu (akcie, dluhopisy, hotovost). Musí být kladné číslo.'],
+ ter:['TER – poplatek fondu','Celkové roční náklady fondu v procentech. I rozdíl 1 % ročně může za 30 let snížit medián portfolia o miliony.'],
+ swr:['Co je SWR?','Bezpečná míra výběru: kolik % portfolia můžete ročně vybrat, aby úspory vydržely celý důchod.']};
+function errHtml(){return valid()?'':`<div class="pill bad" style="font-weight:500">⚠ ${S.port<=0?'Hodnota portfolia musí být kladné číslo (větší než 0 Kč).':S.spend<=0?'Roční výdaje musí být větší než 0 Kč.':'Délka čerpání musí být 5 až 60 let.'}<br><small>Tip: zadejte např. 3 000 000 Kč. Výpočet se spustí automaticky po opravě.</small></div>`}
+function swrHtml(){const w=effW();return valid()?`SWR: ${w.toLocaleString('cs-CZ',{maximumFractionDigits:2})} % (${w<=4?'bezpečné':w<=5?'rizikové':'nebezpečné'} pásmo)`:'SWR: –'}
+function sumHtml(){return [['Portfolio',mil(S.port)],['Výdaje',fmt(S.spend)+'/rok'],['Horizont',S.years+' let'],['Alokace',`${S.stocks} / ${S.bonds} / ${cash()} %`],['Poplatek TER',S.ter.toLocaleString('cs-CZ')+' %'],...S.items.map(i=>[i.n,(i.t=='plus'?'+':'−')+fmt(i.a)])].map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function optimal(t=S.target){let lo=0,hi=20;for(let k=0;k<40;k++){const m=(lo+hi)/2;succAt(m)>=t?lo=m:hi=m}return lo}
+function presetsHtml(){return ['80/20','60/40','100/0'].map(p=>`<button data-p="${p}" aria-pressed="${S.preset==p}">${p}</button>`).join('')}
+function allocHtml(){return [['stocks','Akcie (ETF / S&P 500)',S.stocks,'#2563eb'],['bonds','Dluhopisy (státní/firemní)',S.bonds,'#475569'],['cash','Hotovost / spořicí účet',cash(),'#94a3b8']].map(([k,n,v,c])=>`<div class="row"><label for="al-${k}" style="margin-top:12px">${n}</label><input class="in" id="al-${k}" value="${v} %" ${k=='cash'?'readonly aria-readonly="true" style="background:#f4f6f8"':`data-al="${k}"`}></div>${k=='cash'?'<p class="note" style="margin:2px 0 0">Dopočítá se automaticky</p>':`<input type="range" min="0" max="100" value="${v}" data-al="${k}" aria-label="${n}">`}`).join('')}
+function stackHtml(){return [[S.stocks,'#2563eb','Akcie'],[S.bonds,'#475569','Dluh.'],[cash(),'#94a3b8','']].map(([v,c,n])=>`<div style="width:${v}%;background:${c}">${v>=12?n+' '+v+' %':v>4?v+'%':''}</div>`).join('')}
+function itemsHtml(){return S.items.length?S.items.map((it,i)=>`<div class="item ${it.t}"><div><b>${it.t=='plus'?'+ ':'− '}${esc(it.n)}</b>${fmt(it.a)}${it.t=='plus'?'/rok • od roku '+it.y+(it.c?' • indexováno inflací':''):' jednorázově • rok '+it.y}</div><button class="x" data-del="${i}" aria-label="Smazat ${esc(it.n)}">×</button></div>`).join(''):'<p class="note">Zatím žádné položky.</p>'}
+function rowsHtml(){let c=cycles();if(flt=='fail')c=c.filter(r=>r.f);c.sort(srt=='worst'?(a,b)=>a.rank-b.rank||a.y-b.y:(a,b)=>a.y-b.y);
+ return c.length?c.map(r=>`<tr class="${r.f?'f':''}"><td><b>${r.y}</b></td><td>${esc(r.ev)}</td><td>${fmt(r.bal)}</td><td class="st" style="color:${r.f?'#c62828':'#0f7a45'}">${r.f?'Krach ('+r.yr+'. rok)':'Úspěch'}</td></tr>`).join(''):'<tr><td colspan="4">Žádný cyklus neselhal – plán vydržel ve všech 126 historických obdobích.</td></tr>'}
+function abCalc(w,t){return {s:Math.round(succAt(w,t)),m:Math.max(0,S.port*(1.045-t/100-w/100+.035)**30/ (1+w/30))}}
+function abHtml(){const A=abCalc(S.ab.aw,S.ab.at),B=abCalc(S.ab.bw,S.ab.bt);
+ $$('[data-abs=a]').forEach(e=>e.textContent=A.s+' %');$$('[data-abs=b]').forEach(e=>e.textContent=B.s+' %');
+ $$('[data-abm=a]').forEach(e=>e.textContent='Medián: '+mil(A.m));$$('[data-abm=b]').forEach(e=>e.textContent='Medián: '+mil(B.m));
+ const bars=`<div style="font-size:14px;color:#1d4ed8;font-weight:600">Úspěšnost A (${A.s} %)</div><div class="hb" style="width:${A.s}%;background:#3b82f6"></div><div style="font-size:14px;color:#c2410c;font-weight:600">Úspěšnost B (${B.s} %)</div><div class="hb" style="width:${B.s}%;background:#f97316"></div>`;
+ const d=A.s-B.s,dm=(A.m-B.m)/1e6;return [bars,`Rozdíl: scénář ${d>=0?'A':'B'} má o ${Math.abs(d)} p. b. vyšší úspěšnost a o ${Math.abs(dm).toLocaleString('cs-CZ',{maximumFractionDigits:1})} mil. Kč ${(d>=0)==(dm>=0)?'vyšší':'nižší'} medián.`]}
+function renderDesk(){
+ $$('[data-presets]').forEach(e=>e.innerHTML=presetsHtml());
+ $$('[data-f]').forEach(e=>{if(document.activeElement===e)return;const k=e.dataset.f,v=S[k];e.value=k=='spend'||k=='port'?Math.round(v).toLocaleString('cs-CZ'):k=='ter'?String(v).replace('.',','):v});
+ $$('[data-r]').forEach(e=>e.value=S[e.dataset.r]);
+ $$('[data-f=port]').forEach(e=>e.classList.toggle('err',S.port<=0));
+ $$('[data-err]').forEach(e=>e.innerHTML=errHtml());
+ const[vc,vt]=verdict();$$('[data-swr]').forEach(e=>{e.className='pill '+(valid()?(effW()<=4?'good':effW()<=5?'warn':'bad'):'bad');e.textContent=swrHtml()});
+ $$('[data-hero]').forEach(e=>e.className='hero '+vc);$$('[data-succ]').forEach(e=>e.textContent=valid()?succ()+' %':'— %');
+ $$('[data-verdict]').forEach(e=>e.textContent='– '+vt);
+ $$('[data-cycles]').forEach(e=>e.textContent=valid()?`${126-fails()} ze 126 cyklů (od r. 1871) přežilo ${S.years} let`:'Opravte zvýrazněné pole');
+ $$('[data-sum]').forEach(e=>e.innerHTML=sumHtml());
+ $$('[data-stack]').forEach(e=>e.innerHTML=stackHtml());
+ $$('[data-alloc]').forEach(e=>{if(!e.contains(document.activeElement)||!e.firstChild)e.innerHTML=allocHtml();else{$$('[data-al]',e).forEach(i=>{if(i!==document.activeElement)i.value=i.type=='range'?S[i.dataset.al]:S[i.dataset.al]+' %'});const c=$('#al-cash',e);if(c)c.value=cash()+' %'}});
+ $$('[data-terimpact]').forEach(e=>e.textContent=`Dopad poplatku na medián portfolia za ${S.years} let: −${mil(S.port*((1.04)**S.years-(1.04-S.ter/100)**S.years))}`);
+ $$('[data-items]').forEach(e=>e.innerHTML=itemsHtml());
+ const o=optimal();$$('[data-tgtv]').forEach(e=>e.textContent=S.target+' %');$$('#o-tgt,[data-f=target]').forEach(e=>e.value=S.target);
+ $$('[data-optin]').forEach(e=>e.textContent=`${mil(S.port)} • ${S.years} let • alokace ${S.stocks}/${S.bonds}`);
+ $$('[data-optres]').forEach(e=>e.textContent=fmt(S.port*o/100)+' / rok');
+ $$('[data-optsub]').forEach(e=>e.textContent=`${fmt(S.port*o/1200)} měsíčně • SWR ${o.toLocaleString('cs-CZ',{maximumFractionDigits:2})} % • splňuje ${S.target} % historických cyklů`);
+ $$('[data-ab]').forEach(e=>{if(document.activeElement!==e)e.value=String(S.ab[e.dataset.ab]).replace('.',',')});
+ const[bars,diff]=abHtml();$$('[data-abbars]').forEach(e=>e.innerHTML=bars);$$('[data-abdiff]').forEach(e=>e.textContent=diff);
+ $$('[data-nf]').forEach(e=>e.textContent=fails());$$('[data-flt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.flt==flt));
+ $$('[data-rows]').forEach(e=>e.innerHTML=rowsHtml());
+ $$('[data-chart]').forEach(drawChart)}
+const ICON={sim:'<path d="M4 18V9M10 18V5M16 18v-6M22 18H2" stroke="currentColor" stroke-width="2" fill="none"/>',port:'<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 4v8h8" stroke="currentColor" stroke-width="2" fill="none"/>',opt:'<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',cyk:'<path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2"/>'};
+const MTABS=[['simulace','Simulace','sim'],['alokace','Portfolio','port'],['optimalizace','Optimal.','opt'],['cykly','Cykly','cyk']];
+function renderMob(){
+ $('[data-bn]').innerHTML=MTABS.map(([h,n,i])=>`<a href="#${h}" ${view==h?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[i]}</svg>${n}</a>`).join('');
+ homeForm();const b=$('[data-mbody]');let h='';
+ if(view=='simulace'&&mstep==1)h=`<h3 style="font-size:18px">1. Základní vstupy <span class="note">(M1)</span></h3><label>Šablona portfolia</label><div class="seg" data-presets></div>
+  <label for="m-spend">Roční výdaje (Kč) <button class="q" data-help="vydaje" aria-label="Nápověda">?</button></label><input class="in" id="m-spend" data-f="spend" inputmode="numeric">
+  <label for="m-port">Počáteční portfolio (Kč) <button class="q" data-help="portfolio" aria-label="Nápověda">?</button></label><input class="in" id="m-port" data-f="port" inputmode="numeric"><div data-err></div>
+  <label for="m-years">Délka čerpání (roky)</label><input class="in" id="m-years" data-f="years" inputmode="numeric">
+  <label for="m-model">Strategie čerpání</label><select class="in" id="m-model" data-f="model"><option value="cpi">Fixní částka + inflace CPI</option><option value="pct">Procento ze zbývajícího portfolia</option><option value="bern">Bernickeho model</option></select>
+  <div class="pill" data-swr></div><button class="btn pri" style="margin-top:12px" data-run>Spustit simulaci</button>`;
+ if(view=='simulace'&&mstep==2)h=`<button class="btn" data-back style="width:auto;margin-bottom:10px">‹ Upravit vstupy</button><div class="hero" data-hero style="padding:12px"><div><b data-succ style="font-size:30px"></b> <span data-verdict></span><div style="font-size:13px" data-cycles></div></div></div>
+  <h3 style="margin:14px 0 4px;font-size:16px">Vývoj portfolia napříč cykly <span class="note">(M2)</span></h3><svg class="chart" data-chart role="img" aria-label="Graf"></svg>
+  <div class="legend"><span><i style="background:#bfeed3"></i>úspěšné</span><span><i style="background:#0f7a45;height:3px"></i>medián</span><span><i style="background:#d32f2f;height:3px"></i>krize 1929/73</span></div>
+  <details class="card" style="margin-top:12px"><summary style="font-weight:600;min-height:32px">Souhrn vstupů</summary><ul class="sum" data-sum></ul></details>
+  <div class="two"><a class="btn" href="#optimalizace" data-mab style="display:grid;place-items:center;text-decoration:none">Porovnat A/B</a><button class="btn" data-share style="margin:0">Sdílet / PDF</button></div>`;
+ if(view=='alokace')h=`<div class="mtab"><button data-ms="alok" aria-pressed="${msub=='alok'}">Alokace (M3)</button><button data-ms="pri" aria-pressed="${msub=='pri'}">Příjmy a výdaje (M4)</button></div>`+(msub=='alok'?
+  `<div class="stack3" data-stack></div><div data-alloc></div><label for="m-ter">Roční poplatek TER (%) <button class="q" data-help="ter" aria-label="Nápověda">?</button></label><input class="in" id="m-ter" data-f="ter" inputmode="decimal"><label for="m-port2">Počáteční portfolio (Kč)</label><input class="in" id="m-port2" data-f="port" inputmode="numeric"><div data-err></div>`:
+  `<div data-items></div><div class="two"><button class="btn" data-add="plus">+ Příjem</button><button class="btn" data-add="minus" style="margin:0">+ Výdaj</button></div><div data-mform></div>`);
+ if(view=='optimalizace')h=`<div class="mtab"><button data-ms="opt" aria-pressed="${msub!='ab'}">Optimalizace</button><button data-ms="ab" aria-pressed="${msub=='ab'}">A/B porovnání</button></div>`+(msub!='ab'?
+  `<label for="m-tgt">Cílová úspěšnost: <span data-tgtv></span></label><input type="range" id="m-tgt" min="75" max="100" step="1" data-f="target"><p class="note" data-optin></p><div class="res"><span class="note">Výsledek optimalizace (M5)</span><b data-optres style="font-size:28px"></b><span data-optsub style="font-size:13px"></span></div><button class="btn pri" style="margin-top:12px" data-apply>Použít v simulaci</button>`:
+  `<div class="ab"><div class="sc a"><h4 style="color:#1d4ed8">A</h4><label for="ma-t">TER (%)</label><input class="in" id="ma-t" data-ab="at"><div class="big" data-abs="a"></div><div class="note" data-abm="a"></div></div><div class="sc b"><h4 style="color:#c2410c">B</h4><label for="mb-t">TER (%)</label><input class="in" id="mb-t" data-ab="bt"><div class="big" data-abs="b"></div><div class="note" data-abm="b"></div></div></div><div data-abbars style="margin-top:12px"></div><p class="note" data-abdiff></p>`);
+ if(view=='cykly')h=`<h3 style="font-size:18px;margin-bottom:10px">Historické cykly <span class="note">(M6)</span></h3><div class="mtab"><button data-flt="all" aria-pressed="${flt=='all'}">Všechny (126)</button><button data-flt="fail" aria-pressed="${flt=='fail'}">Krize (<span data-nf></span>)</button></div><ul class="list" data-mlist></ul><button class="btn" data-csv style="margin-top:10px">Exportovat CSV</button><button class="btn" data-help="swr" style="margin-top:8px">[?] Co je SWR?</button>`;
+ b.innerHTML=h;
+ const ml=$('[data-mlist]');if(ml){let c=cycles();if(flt=='fail')c=c.filter(r=>r.f).sort((a,b)=>a.rank-b.rank);ml.innerHTML=(c.length?c.slice(0,30).map(r=>`<li><b>${r.y} – ${esc(r.ev)}</b>${r.f?`<small>Krach ve ${r.yr}. roce • zůstatek 0 Kč</small>`:`<small style="color:#0f7a45">Úspěch • zůstatek ${mil(r.bal)}</small>`}</li>`).join(''):'<li>Žádný cyklus neselhal.</li>')}
+ const mf=$('[data-mform]');if(mf&&!$('[data-form]').hidden){mf.appendChild($('[data-form]'))}
+ renderDesk()}
+function render(){
+ $$('.tabs a').forEach(a=>a.dataset.s==view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ $$('.scr').forEach(s=>s.classList.toggle('on',s.id=='s-'+view));$('[data-fix]').textContent=FIX[view];
+ if(mob)renderMob();else{homeForm();renderDesk()}}
+function homeForm(){const f=$('[data-form]');if(!f.closest('#desk'))$('#s-alokace .card:last-child').insertBefore(f,$('#s-alokace .card:last-child .note'))}
+let mob=matchMedia('(max-width:700px)').matches;
+function setMode(m){mob=m;$('#desk').style.display=m?'none':'block';$('#mob').style.display=m?'flex':'none';$('#mDesk').setAttribute('aria-pressed',!m);$('#mMob').setAttribute('aria-pressed',m);render()}
+function route(){const h=location.hash.slice(1);view=['simulace','alokace','optimalizace','cykly'].includes(h)?h:'simulace';if(view=='optimalizace'&&msub=='alok')msub='opt';if(view=='alokace'&&!['alok','pri'].includes(msub))msub='alok';render()}
+let tt;function toast(t){const e=$('[data-toast]');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+function help(k){const[t,p]=HELP[k];if(mob){$('[data-sht]').textContent=t;$('[data-shp]').textContent=p;$('[data-sheet]').classList.add('on')}else{tourShow([[t,p]])}}
+let tour=[],ti=0;const TOUR=[['Vítejte ve FIRECalc CZ','Za 3 kroky zjistíte, zda vaše úspory vydrží celý důchod. Vše se přepočítává živě, bez odesílání formuláře.'],['1. Zadejte úspory a výdaje','Na záložce Simulace vyplňte portfolio a roční výdaje. Chybné hodnoty se označí přímo u pole.'],['2. Vyberte šablonu a příjmy','Šablony 80/20 nebo 60/40 nastaví alokaci jedním kliknutím. Státní důchod přidáte v Alokace a příjmy.'],['3. Zkontrolujte výsledek','Velké číslo nahoře ukazuje úspěšnost. Krizové roky najdete v tabulce na záložce Cykly.']];
+function tourShow(t){tour=t;ti=0;tstep();$('[data-ov]').classList.add('on');$('[data-dnext]').focus()}
+function tstep(){const[a,b]=tour[ti];$('[data-dt]').textContent=a;$('[data-dp]').textContent=b;$('[data-dd]').innerHTML=tour.length>1?tour.map((_,i)=>`<i class="${i<=ti?'on':''}"></i>`).join(''):'';$('[data-dnext]').textContent=ti==tour.length-1?(tour.length>1?'Spustit kalkulačku':'Rozumím'):'Další';$('[data-dskip]').style.visibility=tour.length>1&&ti<tour.length-1?'visible':'hidden'}
+const closeOv=()=>$('[data-ov]').classList.remove('on');
+function csv(){const c=cycles().filter(r=>flt=='all'||r.f);return 'rok_startu;udalost;konecny_zustatek;stav\n'+c.map(r=>[r.y,r.ev,Math.round(r.bal),r.f?'krach':'uspech'].join(';')).join('\n')}
+function setAlloc(k,v){v=Math.max(0,Math.min(100,Math.round(v)||0));S[k]=v;const o=k=='stocks'?'bonds':'stocks';if(S.stocks+S.bonds>100)S[o]=100-v;S.preset=['80/20','60/40','100/0'].find(p=>p==S.stocks+'/'+S.bonds)||'';renderDesk()}
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.f){const k=t.dataset.f;if(k=='model'){S.model=t.value}else{const v=num(t.value);if(!isNaN(v))S[k]=v;else if(t.value.trim()=='')S[k]=0}renderDesk()}
+ if(t.dataset.r){S[t.dataset.r]=+t.value;renderDesk()}
+ if(t.dataset.al&&t.type=='range')setAlloc(t.dataset.al,+t.value);
+ if(t.dataset.ab){const v=num(t.value);if(!isNaN(v)){S.ab[t.dataset.ab]=v;renderDesk()}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.al&&t.type!='range')setAlloc(t.dataset.al,num(t.value));if(t.dataset.f||t.dataset.ab)renderDesk()});
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+ if(d.p){const[a,b]=d.p.split('/').map(Number);S.stocks=a;S.bonds=b;S.preset=d.p;render();toast('Šablona '+d.p+' použita – výsledek přepočítán')}
+ if('reset' in d){S=JSON.parse(JSON.stringify(D));mstep=1;render();toast('Obnoveny výchozí hodnoty')}
+ if(d.help){help(d.help)}
+ if('shx' in d)$('[data-sheet]').classList.remove('on');
+ if(d.del){S.items.splice(+d.del,1);render();toast('Položka smazána')}
+ if(d.add){ftype=d.add;const f=$('[data-form]');f.hidden=false;$('[data-ftitle]').textContent=d.add=='plus'?'Nový příjem':'Nový mimořádný výdaj';$('#f-cpi').parentElement.style.display=d.add=='plus'?'flex':'none';f.reset();render();$('#f-name').focus()}
+ if('cancel' in d){$('[data-form]').hidden=true;render()}
+ if(d.flt){flt=d.flt;render()}
+ if(d.ms){msub=d.ms;render()}
+ if('run' in d){if(valid()){mstep=2;render()}else toast('Nejdřív opravte zvýrazněné pole')}
+ if('back' in d){mstep=1;render()}
+ if('apply' in d){S.spend=Math.round(S.port*optimal()/100/1000)*1000;mstep=2;location.hash='simulace';render();toast('Výdaje nastaveny na '+fmt(S.spend)+' ročně')}
+ if('tour' in d)tourShow(TOUR);
+ if('dnext' in d){ti<tour.length-1?(ti++,tstep()):closeOv()}
+ if('dskip' in d)closeOv();
+ if('share' in d){navigator.clipboard?.writeText(location.href.split('#')[0]+'#simulace').then(()=>toast('Odkaz na plán zkopírován do schránky'),()=>toast('Odkaz: '+location.href.split('#')[0]))}
+ if('csv' in d){navigator.clipboard?.writeText(csv()).then(()=>toast('Tabulka cyklů zkopírována jako CSV'),()=>toast('Export CSV (v prototypu se soubor nestahuje)'))}});
+document.addEventListener('submit',e=>{e.preventDefault();const a=num($('#f-amt').value),y=parseInt($('#f-year').value),n=$('#f-name').value.trim();
+ if(!n||!(a>0)||!(y>=2026&&y<=2100)){toast('Vyplňte název, kladnou částku a rok 2026–2100');return}
+ S.items.push({t:ftype,n,a,y,c:$('#f-cpi').checked?1:0});$('[data-form]').hidden=true;render();toast('Položka přidána, výsledek přepočítán')});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeOv();$('[data-sheet]').classList.remove('on')}});
+$('#mDesk').onclick=()=>setMode(false);$('#mMob').onclick=()=>setMode(true);
+addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>$$('[data-chart]').forEach(drawChart));$$('[data-chart]').forEach(c=>ro.observe(c));
+setMode(mob);route();
+let seen=false;try{seen=localStorage.getItem('fc-tour')=='1';localStorage.setItem('fc-tour','1')}catch(_){}
+if(!seen)tourShow(TOUR);
+}
+</script>
+</body>
+</html>
